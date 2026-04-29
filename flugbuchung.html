@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flugbuchung – Flugschule August der Starke</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #0a1628;
+    --sky-mid: #0d2244;
+    --sky-light: #163366;
+    --horizon: #1a4a8a;
+    --accent: #e8a020;
+    --accent-bright: #f5b83d;
+    --accent-glow: rgba(232,160,32,0.18);
+    --white: #f0eee8;
+    --muted: #8499bb;
+    --danger: #e05a3a;
+    --success: #3aaa6e;
+    --glass: rgba(13,34,68,0.85);
+    --border: rgba(100,150,220,0.18);
+    --radius: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sky);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ──────── BACKGROUND ──────── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(26,74,138,0.55) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(100,160,255,0.04) 60px),
+      repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(100,160,255,0.04) 60px);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ──────── HEADER ──────── */
+  header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2.5rem;
+    height: 68px;
+    background: rgba(10,22,40,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .logo-text { line-height: 1.15; }
+  .logo-text strong {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.25rem; letter-spacing: 2px;
+    color: var(--accent); display: block;
+  }
+  .logo-text span { font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+
+  nav { display: flex; gap: 6px; }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.82rem;
+    color: var(--muted); padding: 6px 14px; border-radius: 6px;
+    transition: all .2s; letter-spacing: .5px;
+  }
+  nav button:hover, nav button.active {
+    color: var(--white); background: rgba(100,150,255,0.12);
+  }
+
+  .user-badge {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.82rem; color: var(--muted);
+  }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--horizon), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 600; color: var(--sky);
+  }
+
+  /* ──────── LAYOUT ──────── */
+  .app { position: relative; z-index: 1; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ──────── LOGIN PAGE ──────── */
+  #page-login {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem;
+  }
+  #page-login.active { display: flex; }
+
+  .login-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 3rem 2.5rem;
+    width: 100%; max-width: 400px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04) inset;
+  }
+  .login-card h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem; letter-spacing: 3px;
+    color: var(--accent); margin-bottom: .25rem;
+  }
+  .login-card p { color: var(--muted); font-size: 0.85rem; margin-bottom: 2rem; }
+
+  .field { margin-bottom: 1.2rem; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; letter-spacing: .5px; text-transform: uppercase; }
+  .field input, .field select {
+    width: 100%; padding: 11px 14px;
+    background: rgba(10,22,40,0.7);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    outline: none; transition: border-color .2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--sky-mid); }
+
+  .btn-primary {
+    width: 100%; padding: 13px;
+    background: var(--accent);
+    border: none; border-radius: var(--radius);
+    color: var(--sky); font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; font-weight: 600; letter-spacing: .5px;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-primary:hover { background: var(--accent-bright); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(232,160,32,0.35); }
+
+  .login-demo { margin-top: 1.5rem; padding: 1rem; background: rgba(100,150,255,0.06); border-radius: 8px; font-size: 0.78rem; color: var(--muted); }
+  .login-demo strong { color: var(--white); display: block; margin-bottom: 4px; }
+
+  /* ──────── MAIN CONTENT ──────── */
+  .main-wrap { padding: 2rem 2.5rem; max-width: 1400px; margin: 0 auto; }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem; letter-spacing: 3px;
+    color: var(--accent); margin-bottom: 1.5rem;
+  }
+
+  /* ──────── FLEET GRID ──────── */
+  .fleet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.2rem; margin-bottom: 2.5rem;
+  }
+  .plane-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
+    cursor: pointer;
+    transition: all .25s;
+    position: relative; overflow: hidden;
+  }
+  .plane-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, var(--accent-glow), transparent);
+    opacity: 0; transition: opacity .25s;
+  }
+  .plane-card:hover, .plane-card.selected {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(232,160,32,0.15);
+  }
+  .plane-card:hover::before, .plane-card.selected::before { opacity: 1; }
+
+  .plane-reg {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.2rem; font-weight: 600;
+    color: var(--accent); letter-spacing: 2px;
+  }
+  .plane-model { font-size: 0.8rem; color: var(--muted); margin: 2px 0 10px; }
+  .plane-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .tag {
+    padding: 3px 8px; border-radius: 4px;
+    font-size: 0.7rem; letter-spacing: .3px;
+    background: rgba(100,150,255,0.12); color: var(--muted); border: 1px solid var(--border);
+  }
+  .plane-price { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; }
+  .plane-price .amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; color: var(--accent-bright);
+  }
+  .plane-price .unit { font-size: 0.75rem; color: var(--muted); }
+  .plane-location { font-size: 0.75rem; color: var(--muted); margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+  .plane-equip { font-size: 0.75rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  .selected-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--accent); color: var(--sky);
+    font-size: 0.65rem; font-weight: 700; letter-spacing: .5px;
+    padding: 3px 8px; border-radius: 20px; text-transform: uppercase;
+    display: none;
+  }
+  .plane-card.selected .selected-badge { display: block; }
+
+  /* ──────── BOOKING FORM ──────── */
+  .booking-panel {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+  .booking-panel h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 2px; color: var(--white); margin-bottom: 1.5rem; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media(max-width:640px) { .form-row { grid-template-columns: 1fr; } }
+
+  /* ──────── CALENDAR ──────── */
+  .calendar-wrap { margin-bottom: 1.5rem; }
+  .cal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .cal-header h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 2px; color: var(--white); }
+  .cal-nav { display: flex; gap: 6px; }
+  .cal-nav button {
+    background: rgba(100,150,255,0.1); border: 1px solid var(--border);
+    color: var(--white); cursor: pointer; width: 30px; height: 30px;
+    border-radius: 6px; font-size: 1rem; transition: all .2s;
+  }
+  .cal-nav button:hover { background: rgba(100,150,255,0.2); }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .cal-day-name {
+    text-align: center; font-size: 0.7rem; color: var(--muted);
+    padding: 6px 0; letter-spacing: .5px;
+  }
+  .cal-day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+    border: 1px solid transparent; transition: all .2s;
+    position: relative;
+  }
+  .cal-day.empty { cursor: default; }
+  .cal-day.past { color: rgba(132,153,187,0.35); cursor: not-allowed; }
+  .cal-day:not(.empty):not(.past):hover { background: rgba(100,150,255,0.12); border-color: var(--border); }
+  .cal-day.today { border-color: var(--accent); color: var(--accent-bright); font-weight: 600; }
+  .cal-day.selected { background: var(--accent); color: var(--sky); font-weight: 700; }
+  .cal-day .dot {
+    position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+  }
+  .cal-day.selected .dot { background: var(--sky); }
+
+  /* ──────── TIME SLOTS ──────── */
+  .slots-wrap { margin-bottom: 1.5rem; }
+  .slots-wrap h3 { font-size: 0.8rem; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 10px; }
+  .slots-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slot {
+    padding: 7px 14px; border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(10,22,40,0.6);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    cursor: pointer; color: var(--muted); transition: all .2s;
+  }
+  .slot:hover { border-color: var(--accent); color: var(--white); }
+  .slot.selected { background: var(--accent); border-color: var(--accent); color: var(--sky); font-weight: 600; }
+  .slot.booked { background: rgba(224,90,58,0.12); border-color: rgba(224,90,58,0.3); color: rgba(224,90,58,0.5); cursor: not-allowed; text-decoration: line-through; }
+
+  /* ──────── INSTRUCTOR ──────── */
+  .instructor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 8px; margin-bottom: 1.5rem; }
+  .instructor-card {
+    padding: 12px 14px; border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(10,22,40,0.6);
+    cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .instructor-card:hover, .instructor-card.selected {
+    border-color: var(--accent); background: var(--accent-glow);
+  }
+  .instructor-card.none-option { font-style: italic; }
+  .instr-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--horizon), var(--sky-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem; font-weight: 600; flex-shrink: 0;
+    border: 2px solid var(--border);
+  }
+  .instructor-card.selected .instr-avatar { border-color: var(--accent); }
+  .instr-info strong { display: block; font-size: 0.85rem; }
+  .instr-info span { font-size: 0.72rem; color: var(--muted); }
+
+  /* ──────── BOOKING SUMMARY ──────── */
+  .booking-summary {
+    background: rgba(10,22,40,0.7);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+  .booking-summary h3 { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; letter-spacing: 2px; margin-bottom: 1rem; color: var(--muted); }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(100,150,255,0.07); font-size: 0.85rem; }
+  .summary-row:last-child { border-bottom: none; font-weight: 600; color: var(--accent-bright); font-size: 0.95rem; margin-top: 4px; }
+  .summary-row span:first-child { color: var(--muted); }
+
+  /* ──────── MY BOOKINGS ──────── */
+  .bookings-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .bookings-table th {
+    text-align: left; padding: 10px 14px;
+    font-size: 0.7rem; letter-spacing: .7px; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .bookings-table td { padding: 12px 14px; border-bottom: 1px solid rgba(100,150,255,0.06); }
+  .bookings-table tr:hover td { background: rgba(100,150,255,0.04); }
+  .badge {
+    padding: 3px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; letter-spacing: .3px;
+  }
+  .badge-upcoming { background: rgba(58,170,110,0.15); color: var(--success); border: 1px solid rgba(58,170,110,0.3); }
+  .badge-past { background: rgba(132,153,187,0.1); color: var(--muted); border: 1px solid var(--border); }
+  .badge-today { background: rgba(232,160,32,0.15); color: var(--accent-bright); border: 1px solid rgba(232,160,32,0.3); }
+
+  .btn-danger {
+    padding: 5px 12px; border-radius: 6px;
+    background: rgba(224,90,58,0.12); border: 1px solid rgba(224,90,58,0.3);
+    color: var(--danger); font-size: 0.75rem; cursor: pointer; transition: all .2s;
+  }
+  .btn-danger:hover { background: rgba(224,90,58,0.25); }
+
+  .btn-secondary {
+    padding: 11px 22px; border-radius: var(--radius);
+    background: rgba(100,150,255,0.1); border: 1px solid var(--border);
+    color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-secondary:hover { background: rgba(100,150,255,0.2); }
+
+  .actions-row { display: flex; gap: 10px; }
+
+  /* ──────── MODAL / TOAST ──────── */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+    background: var(--sky-mid); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.4rem;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transform: translateY(120%); opacity: 0;
+    transition: all .35s cubic-bezier(.16,1,.3,1);
+    max-width: 360px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(58,170,110,0.4); }
+  .toast.error { border-color: rgba(224,90,58,0.4); }
+  .toast-title { font-weight: 600; margin-bottom: 4px; font-size: 0.9rem; }
+  .toast-body { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .toast.success .toast-title { color: var(--success); }
+  .toast.error .toast-title { color: var(--danger); }
+
+  /* ──────── RESPONSIVE ──────── */
+  @media(max-width:768px){
+    .main-wrap { padding: 1.2rem; }
+    header { padding: 0 1.2rem; }
+    .fleet-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ──────── UTILITY ──────── */
+  .hidden { display: none !important; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+  .mt1 { margin-top: 1rem; }
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); font-size: 0.9rem; }
+  .empty-state div { font-size: 2.5rem; margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════ HEADER ══════════════════════════════════ -->
+<header id="site-header" class="hidden">
+  <div class="logo">
+    <div class="logo-icon">✈</div>
+    <div class="logo-text">
+      <strong>August der Starke</strong>
+      <span>Flugschule Dresden · EDDC</span>
+    </div>
+  </div>
+  <nav>
+    <button class="active" onclick="showPage('booking')">Buchen</button>
+    <button onclick="showPage('mybookings')">Meine Buchungen</button>
+    <button onclick="showPage('fleet')">Flotte</button>
+  </nav>
+  <div class="user-badge">
+    <div class="user-avatar" id="header-avatar">?</div>
+    <span id="header-name">–</span>
+    <button onclick="logout()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.8rem;margin-left:4px;">Abmelden</button>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════ APP ══════════════════════════════════ -->
+<div class="app">
+
+  <!-- ── LOGIN ── -->
+  <div id="page-login" class="page active">
+    <div class="login-card">
+      <h1>Anmelden</h1>
+      <p>Flugschule August der Starke – Buchungsportal</p>
+      <div class="field">
+        <label>Benutzername</label>
+        <input type="text" id="login-user" placeholder="z. B. mustermann" autocomplete="username">
+      </div>
+      <div class="field">
+        <label>Passwort</label>
+        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Anmelden</button>
+      <div class="login-demo">
+        <strong>Demo-Zugänge</strong>
+        pilot / pilot123 &nbsp;|&nbsp; schueler / schule123 &nbsp;|&nbsp; admin / admin123
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BUCHUNG ── -->
+  <div id="page-booking" class="page">
+    <div class="main-wrap">
+      <div class="section-title">Flug buchen</div>
+
+      <!-- Flugzeugauswahl -->
+      <div class="fleet-grid" id="fleet-cards"></div>
+
+      <div class="booking-panel" id="booking-panel">
+        <h2>Buchungsdetails</h2>
+
+        <!-- Kalender -->
+        <div class="calendar-wrap">
+          <div class="cal-header">
+            <h3 id="cal-month-label">–</h3>
+            <div class="cal-nav">
+              <button onclick="changeMonth(-1)">‹</button>
+              <button onclick="changeMonth(1)">›</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+
+        <!-- Zeitslots -->
+        <div class="slots-wrap" id="slots-wrap">
+          <h3>Zeitslot wählen (jeweils 1 Stunde)</h3>
+          <div class="slots-grid" id="slots-grid"></div>
+        </div>
+
+        <!-- Fluglehrer -->
+        <div style="margin-bottom:1.5rem;">
+          <h3 style="font-size:0.8rem;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;">Fluglehrer (optional)</h3>
+          <div class="instructor-grid" id="instructor-grid"></div>
+        </div>
+
+        <!-- Kommentar -->
+        <div class="field" style="margin-bottom:1.5rem;">
+          <label>Bemerkung / Flugart</label>
+          <input type="text" id="booking-remark" placeholder="z.B. Übungsflug, Navigationsflug, Prüfungsflug …">
+        </div>
+
+        <!-- Zusammenfassung -->
+        <div class="booking-summary" id="booking-summary">
+          <h3>Zusammenfassung</h3>
+          <div class="summary-row"><span>Flugzeug</span><span id="sum-plane" class="mono">–</span></div>
+          <div class="summary-row"><span>Datum</span><span id="sum-date">–</span></div>
+          <div class="summary-row"><span>Zeit</span><span id="sum-time">–</span></div>
+          <div class="summary-row"><span>Fluglehrer</span><span id="sum-instr">–</span></div>
+          <div class="summary-row"><span>Preis (60 Min.)</span><span id="sum-price">–</span></div>
+        </div>
+
+        <div class="actions-row">
+          <button class="btn-primary" onclick="submitBooking()" style="max-width:200px;">Jetzt buchen</button>
+          <button class="btn-secondary" onclick="resetBooking()">Zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MEINE BUCHUNGEN ── -->
+  <div id="page-mybookings" class="page">
+    <div class="main-wrap">
+      <div class="section-title">Meine Buchungen</div>
+      <div class="booking-panel">
+        <div id="bookings-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FLOTTE ── -->
+  <div id="page-fleet" class="page">
+    <div class="main-wrap">
+      <div class="section-title">Unsere Flotte</div>
+      <div class="fleet-grid" id="fleet-detail-cards"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-body" id="toast-body"></div>
+</div>
+
+<!-- ══════════════════════════════════ JAVASCRIPT ══════════════════════════════════ -->
+<script>
+// ──────────────────────────── DATA ────────────────────────────
+
+const USERS = [
+  { id: 'pilot',    name: 'Max Mustermann',    role: 'Pilot',      email: 'mustermann@flugschule-ads.de', pass: 'pilot123' },
+  { id: 'schueler', name: 'Anna Flugschülerin', role: 'Schüler',    email: 'anna@flugschule-ads.de',       pass: 'schule123' },
+  { id: 'admin',    name: 'Admin',             role: 'Admin',      email: 'admin@flugschule-ads.de',      pass: 'admin123' },
+];
+
+const INSTRUCTORS = [
+  { id: 'none',    name: 'Kein Fluglehrer',   license: '',             email: '' },
+  { id: 'meier',   name: 'Dipl. Thomas Meier',  license: 'FI(A) CPL',    email: 'meier@flugschule-ads.de' },
+  { id: 'schulz',  name: 'Petra Schulz',        license: 'FI(A) PPL',    email: 'schulz@flugschule-ads.de' },
+  { id: 'wagner',  name: 'Klaus Wagner',         license: 'FI(A) CPL/IR', email: 'wagner@flugschule-ads.de' },
+  { id: 'bauer',   name: 'Sandra Bauer',         license: 'FI(A) PPL',    email: 'bauer@flugschule-ads.de' },
+];
+
+const AIRCRAFT = [
+  {
+    reg: 'D-ECOE', model: 'Cessna 172', cat: 'Motorflugzeug einmotorig (SEP)',
+    equip: 'Garmin 430, Garmin GMA 345, 2× Garmin G5, ELT, Mode S, Interieur neu',
+    priceMin: 4.50, surcharge: 0.316, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#3a7bd5',
+  },
+  {
+    reg: 'D-EBLR', model: 'Cessna 172 S', cat: 'Motorflugzeug einmotorig (SEP)',
+    equip: 'Garmin G1000, GFC 700 Autopilot, ELT, Mode S, ADS-B Out',
+    priceMin: 4.80, surcharge: 0.316, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#5a4ad5',
+  },
+  {
+    reg: 'D-ECJU', model: 'Piper PA-28 Warrior III', cat: 'Motorflugzeug einmotorig (SEP)',
+    equip: 'Garmin 430W, Garmin GMA 340, Garmin G5, ELT, Mode S',
+    priceMin: 4.20, surcharge: 0.316, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#3aaa6e',
+  },
+  {
+    reg: 'D-EGRF', model: 'Cessna 172 RG', cat: 'Motorflugzeug einmotorig (SEP) – Einziehfahrwerk',
+    equip: 'Garmin 530, Garmin GMA 345, Garmin G5, ELT, Mode S, ADS-B Out',
+    priceMin: 5.00, surcharge: 0.316, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#d5823a',
+  },
+  {
+    reg: 'D-FLUSI', model: 'Diamond DA40 NG', cat: 'Motorflugzeug einmotorig (SEP)',
+    equip: 'Garmin G1000 NXi, GFC 700, TAWS, TCAS, ELT, Mode S, ADS-B Out, Turbodiesel',
+    priceMin: 5.50, surcharge: 0.28, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#d53a7b',
+  },
+  {
+    reg: 'D-EYFH', model: 'Robin DR 400/180', cat: 'Motorflugzeug einmotorig (SEP)',
+    equip: 'Garmin 430, MGL Avionics EFIS, ELT, Mode S, 4-sitzer',
+    priceMin: 3.90, surcharge: 0.316, location: 'EDDC',
+    validFrom: '01.01.2026', color: '#3ad5c5',
+  },
+];
+
+const TIME_SLOTS = ['10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+
+// ──────────────────────────── STATE ────────────────────────────
+let currentUser = null;
+let bookings = JSON.parse(localStorage.getItem('ads_bookings') || '[]');
+let selectedPlane = null;
+let selectedDate = null;   // {year, month, day}
+let selectedSlot = null;
+let selectedInstr = null;
+let calYear, calMonth;
+
+function saveBookings(){ localStorage.setItem('ads_bookings', JSON.stringify(bookings)); }
+
+// ──────────────────────────── AUTH ────────────────────────────
+function doLogin(){
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value.trim();
+  const user = USERS.find(x => x.id === u && x.pass === p);
+  if(!user){ showToast('Fehler', 'Benutzername oder Passwort falsch.', 'error'); return; }
+  currentUser = user;
+  document.getElementById('header-name').textContent = user.name;
+  document.getElementById('header-avatar').textContent = user.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+  document.getElementById('site-header').classList.remove('hidden');
+  showPage('booking');
+  initPage();
+}
+
+function logout(){
+  currentUser = null;
+  document.getElementById('site-header').classList.add('hidden');
+  showAllPages(false);
+  document.getElementById('page-login').classList.add('active');
+}
+
+// ──────────────────────────── NAVIGATION ────────────────────────────
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const btns = document.querySelectorAll('nav button');
+  const idx = ['booking','mybookings','fleet'].indexOf(name);
+  if(idx>=0) btns[idx].classList.add('active');
+  if(name==='mybookings') renderMyBookings();
+  if(name==='fleet') renderFleetDetails();
+}
+function showAllPages(v){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+}
+
+// ──────────────────────────── INIT ────────────────────────────
+function initPage(){
+  renderFleetCards();
+  const now = new Date();
+  calYear = now.getFullYear(); calMonth = now.getMonth();
+  renderCalendar();
+  renderInstructors();
+  renderSlots();
+  updateSummary();
+}
+
+// ──────────────────────────── FLEET CARDS ────────────────────────────
+function renderFleetCards(){
+  const c = document.getElementById('fleet-cards');
+  c.innerHTML = AIRCRAFT.map(a => `
+    <div class="plane-card" id="card-${a.reg.replace('-','')}" onclick="selectPlane('${a.reg}')">
+      <span class="selected-badge">Ausgewählt</span>
+      <div class="plane-reg">${a.reg}</div>
+      <div class="plane-model">${a.model}</div>
+      <div class="plane-tags">
+        ${a.cat.split('–').map(t=>`<span class="tag">${t.trim()}</span>`).join('')}
+      </div>
+      <div class="plane-equip">${a.equip}</div>
+      <div class="plane-price">
+        <span class="amount">${a.priceMin.toFixed(2)}</span>
+        <span class="unit">EUR/Min. naß + ${a.surcharge.toFixed(3)} Kraftstoffzuschlag</span>
+      </div>
+      <div class="plane-location">📍 ${a.location} · Charterpreis ab ${a.validFrom}</div>
+    </div>
+  `).join('');
+}
+
+function selectPlane(reg){
+  selectedPlane = reg;
+  document.querySelectorAll('.plane-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('card-'+reg.replace('-','')).classList.add('selected');
+  renderSlots();
+  updateSummary();
+}
+
+// ──────────────────────────── CALENDAR ────────────────────────────
+function renderCalendar(){
+  const months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  document.getElementById('cal-month-label').textContent = `${months[calMonth]} ${calYear}`;
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(d=>{
+    const el = document.createElement('div');
+    el.className='cal-day-name'; el.textContent=d; grid.appendChild(el);
+  });
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const offset = (firstDay===0)?6:firstDay-1;
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const today = new Date();
+  for(let i=0;i<offset;i++){
+    const el=document.createElement('div'); el.className='cal-day empty'; grid.appendChild(el);
+  }
+  for(let d=1;d<=daysInMonth;d++){
+    const el=document.createElement('div'); el.className='cal-day';
+    el.textContent=d;
+    const isToday = d===today.getDate()&&calMonth===today.getMonth()&&calYear===today.getFullYear();
+    const isPast = new Date(calYear,calMonth,d) < new Date(today.getFullYear(),today.getMonth(),today.getDate());
+    if(isPast){ el.classList.add('past'); }
+    else {
+      if(isToday) el.classList.add('today');
+      if(selectedDate&&selectedDate.year===calYear&&selectedDate.month===calMonth&&selectedDate.day===d) el.classList.add('selected');
+      // dot if has bookings
+      const bk = bookings.filter(b=>b.plane===selectedPlane&&b.year===calYear&&b.month===calMonth&&b.day===d);
+      if(bk.length>0){ const dot=document.createElement('div'); dot.className='dot'; el.appendChild(dot); }
+      el.onclick=()=>selectDay(d);
+    }
+    grid.appendChild(el);
+  }
+}
+
+function selectDay(d){
+  selectedDate = {year:calYear, month:calMonth, day:d};
+  selectedSlot = null;
+  renderCalendar();
+  renderSlots();
+  updateSummary();
+}
+
+function changeMonth(dir){
+  calMonth += dir;
+  if(calMonth>11){calMonth=0;calYear++;}
+  if(calMonth<0){calMonth=11;calYear--;}
+  renderCalendar();
+}
+
+// ──────────────────────────── SLOTS ────────────────────────────
+function renderSlots(){
+  const grid = document.getElementById('slots-grid');
+  grid.innerHTML = '';
+  if(!selectedDate||!selectedPlane){ grid.innerHTML='<span style="font-size:0.8rem;color:var(--muted);">Bitte zuerst Flugzeug und Datum wählen.</span>'; return; }
+  TIME_SLOTS.forEach(t=>{
+    const taken = bookings.some(b=>
+      b.plane===selectedPlane&&b.year===selectedDate.year&&
+      b.month===selectedDate.month&&b.day===selectedDate.day&&b.slot===t
+    );
+    const el=document.createElement('div');
+    el.className='slot'+(taken?' booked':(selectedSlot===t?' selected':''));
+    el.textContent=t+' – '+(parseInt(t)+1)+':00';
+    if(!taken) el.onclick=()=>{ selectedSlot=t; renderSlots(); updateSummary(); };
+    grid.appendChild(el);
+  });
+}
+
+// ──────────────────────────── INSTRUCTORS ────────────────────────────
+function renderInstructors(){
+  const grid = document.getElementById('instructor-grid');
+  grid.innerHTML = INSTRUCTORS.map(i=>`
+    <div class="instructor-card ${i.id==='none'?'none-option':''} ${selectedInstr===i.id?'selected':''}" onclick="selectInstr('${i.id}')">
+      <div class="instr-avatar">${i.id==='none'?'–':i.name.split(' ').pop().slice(0,2).toUpperCase()}</div>
+      <div class="instr-info">
+        <strong>${i.name}</strong>
+        <span>${i.license||'Selbständiger Flug'}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectInstr(id){
+  selectedInstr=id;
+  renderInstructors();
+  updateSummary();
+}
+
+// ──────────────────────────── SUMMARY ────────────────────────────
+function updateSummary(){
+  const ac = AIRCRAFT.find(a=>a.reg===selectedPlane);
+  document.getElementById('sum-plane').textContent = selectedPlane||'–';
+  document.getElementById('sum-date').textContent = selectedDate?`${String(selectedDate.day).padStart(2,'0')}.${String(selectedDate.month+1).padStart(2,'0')}.${selectedDate.year}`:'–';
+  document.getElementById('sum-time').textContent = selectedSlot?`${selectedSlot} – ${String(parseInt(selectedSlot)+1).padStart(2,'0')}:00 Uhr`:'–';
+  const instr = INSTRUCTORS.find(i=>i.id===selectedInstr);
+  document.getElementById('sum-instr').textContent = instr?instr.name:'–';
+  if(ac&&selectedSlot){
+    const total60 = (ac.priceMin + ac.surcharge) * 60;
+    document.getElementById('sum-price').textContent = `${total60.toFixed(2)} EUR (inkl. Zuschlag)`;
+  } else {
+    document.getElementById('sum-price').textContent = '–';
+  }
+}
+
+// ──────────────────────────── SUBMIT ────────────────────────────
+function submitBooking(){
+  if(!selectedPlane) { showToast('Fehler','Bitte Flugzeug wählen.','error'); return; }
+  if(!selectedDate)  { showToast('Fehler','Bitte Datum wählen.','error'); return; }
+  if(!selectedSlot)  { showToast('Fehler','Bitte Zeitslot wählen.','error'); return; }
+
+  const already = bookings.some(b=>
+    b.plane===selectedPlane&&b.year===selectedDate.year&&
+    b.month===selectedDate.month&&b.day===selectedDate.day&&b.slot===selectedSlot
+  );
+  if(already){ showToast('Fehler','Dieser Slot ist bereits belegt.','error'); return; }
+
+  const ac = AIRCRAFT.find(a=>a.reg===selectedPlane);
+  const instr = INSTRUCTORS.find(i=>i.id===(selectedInstr||'none'));
+  const booking = {
+    id: 'BK'+Date.now(),
+    userId: currentUser.id,
+    userName: currentUser.name,
+    userEmail: currentUser.email,
+    plane: selectedPlane,
+    model: ac.model,
+    year: selectedDate.year,
+    month: selectedDate.month,
+    day: selectedDate.day,
+    slot: selectedSlot,
+    instrId: instr.id,
+    instrName: instr.name,
+    instrEmail: instr.email,
+    remark: document.getElementById('booking-remark').value,
+    price: ((ac.priceMin + ac.surcharge) * 60).toFixed(2),
+    createdAt: new Date().toISOString(),
+  };
+
+  bookings.push(booking);
+  saveBookings();
+
+  sendMail(booking, ac, instr);
+
+  showToast('Buchung bestätigt!',
+    `${booking.plane} am ${String(booking.day).padStart(2,'0')}.${String(booking.month+1).padStart(2,'0')}.${booking.year} um ${booking.slot} Uhr.`,
+    'success');
+
+  resetBooking();
+  renderCalendar();
+}
+
+function resetBooking(){
+  selectedPlane=null; selectedDate=null; selectedSlot=null; selectedInstr=null;
+  document.querySelectorAll('.plane-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('booking-remark').value='';
+  renderCalendar(); renderSlots(); renderInstructors(); updateSummary();
+}
+
+// ──────────────────────────── MAIL SIMULATION ────────────────────────────
+function sendMail(b, ac, instr){
+  const dateStr = `${String(b.day).padStart(2,'0')}.${String(b.month+1).padStart(2,'0')}.${b.year}`;
+  const timeStr = `${b.slot} – ${String(parseInt(b.slot)+1).padStart(2,'0')}:00 Uhr`;
+  const instrLine = instr.id!=='none'?`Fluglehrer: ${instr.name} (${instr.email})`:'Selbständiger Flug';
+
+  const mailPilot = `
+An: ${b.userEmail}
+Betreff: Buchungsbestätigung – ${b.plane} am ${dateStr}
+
+Sehr geehrte(r) ${b.userName},
+
+Ihre Buchung bei der Flugschule August der Starke wurde erfolgreich registriert.
+
+Flugzeug:   ${b.plane} – ${b.model}
+Datum:      ${dateStr}
+Zeit:       ${timeStr}
+${instrLine}
+Bemerkung:  ${b.remark||'–'}
+Preis (60 Min.): ${b.price} EUR (naß, inkl. Kraftstoffzuschlag)
+Buchungs-ID: ${b.id}
+
+Standort: EDDC – Flughafen Dresden
+Bitte finden Sie sich 15 Minuten vor Flugbeginn am Flugzeug ein.
+
+Mit freundlichen Grüßen
+Flugschule August der Starke
+booking@flugschule-ads.de
+`;
+
+  console.log('%c📧 MAIL AN PILOTEN/SCHÜLER', 'color:#f5b83d;font-weight:bold;');
+  console.log(mailPilot);
+
+  if(instr.id!=='none' && instr.email){
+    const mailInstr = `
+An: ${instr.email}
+Betreff: Neue Buchungsanfrage – ${b.plane} am ${dateStr}
+
+Sehr geehrte(r) ${instr.name},
+
+ein Schüler/Pilot hat Sie für einen Flug eingetragen.
+
+Pilot/Schüler: ${b.userName} (${b.userEmail})
+Flugzeug:      ${b.plane} – ${b.model}
+Datum:         ${dateStr}
+Zeit:          ${timeStr}
+Bemerkung:     ${b.remark||'–'}
+Buchungs-ID:   ${b.id}
+
+Bitte bestätigen Sie den Termin direkt beim Schüler.
+
+Mit freundlichen Grüßen
+Buchungssystem Flugschule August der Starke
+`;
+    console.log('%c📧 MAIL AN FLUGLEHRER', 'color:#3aaa6e;font-weight:bold;');
+    console.log(mailInstr);
+  }
+}
+
+// ──────────────────────────── MY BOOKINGS ────────────────────────────
+function renderMyBookings(){
+  const c = document.getElementById('bookings-container');
+  const myB = bookings.filter(b=>b.userId===currentUser.id).sort((a,b)=>{
+    const da=new Date(a.year,a.month,a.day); const db=new Date(b.year,b.month,b.day);
+    return db-da;
+  });
+  if(myB.length===0){ c.innerHTML='<div class="empty-state"><div>✈️</div>Noch keine Buchungen vorhanden.</div>'; return; }
+  const now = new Date(); now.setHours(0,0,0,0);
+  c.innerHTML=`
+    <table class="bookings-table">
+      <thead><tr>
+        <th>Buchungs-ID</th><th>Flugzeug</th><th>Datum</th><th>Zeit</th>
+        <th>Fluglehrer</th><th>Preis</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${myB.map(b=>{
+          const d=new Date(b.year,b.month,b.day);
+          const isToday=d.getTime()===now.getTime();
+          const isPast=d<now;
+          let badge=`<span class="badge badge-upcoming">Bevorstehend</span>`;
+          if(isToday) badge=`<span class="badge badge-today">Heute</span>`;
+          if(isPast) badge=`<span class="badge badge-past">Vergangen</span>`;
+          const del=!isPast?`<button class="btn-danger" onclick="deleteBooking('${b.id}')">Stornieren</button>`:'–';
+          return `<tr>
+            <td class="mono" style="font-size:0.75rem;">${b.id}</td>
+            <td><strong class="mono">${b.plane}</strong><br><span style="font-size:0.75rem;color:var(--muted);">${b.model}</span></td>
+            <td>${String(b.day).padStart(2,'0')}.${String(b.month+1).padStart(2,'0')}.${b.year}</td>
+            <td class="mono">${b.slot}</td>
+            <td style="font-size:0.82rem;">${b.instrName}</td>
+            <td style="font-size:0.82rem;">${b.price} EUR</td>
+            <td>${badge}</td>
+            <td>${del}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function deleteBooking(id){
+  if(!confirm('Buchung wirklich stornieren?')) return;
+  bookings = bookings.filter(b=>b.id!==id);
+  saveBookings();
+  renderMyBookings();
+  showToast('Storniert','Die Buchung wurde erfolgreich storniert.','success');
+}
+
+// ──────────────────────────── FLEET DETAILS ────────────────────────────
+function renderFleetDetails(){
+  const c = document.getElementById('fleet-detail-cards');
+  c.innerHTML = AIRCRAFT.map(a=>`
+    <div class="plane-card" style="cursor:default;">
+      <div class="plane-reg">${a.reg}</div>
+      <div class="plane-model">${a.model}</div>
+      <div class="plane-tags">
+        <span class="tag">${a.cat}</span>
+        <span class="tag">📍 ${a.location}</span>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+      <div style="font-size:0.78rem;color:var(--muted);line-height:1.7;">
+        <strong style="color:var(--white);font-size:0.8rem;">Ausrüstung</strong><br>
+        ${a.equip}
+      </div>
+      <div class="plane-price" style="margin-top:14px;">
+        <span class="amount">${a.priceMin.toFixed(2)}</span>
+        <span class="unit">EUR/Min. naß</span>
+      </div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">
+        zzgl. Kraftstoffzuschlag ${a.surcharge.toFixed(3)} EUR/Min.
+      </div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">
+        Charterpreis ab ${a.validFrom}
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn-primary" style="max-width:160px;font-size:0.82rem;padding:9px;" onclick="bookThis('${a.reg}')">Jetzt buchen</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function bookThis(reg){
+  showPage('booking');
+  selectPlane(reg);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ──────────────────────────── TOAST ────────────────────────────
+function showToast(title, body, type='success'){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-title').textContent=title;
+  document.getElementById('toast-body').textContent=body;
+  t.className='toast '+type+' show';
+  setTimeout(()=>{ t.classList.remove('show'); }, 4000);
+}
+
+// ──────────────────────────── KEYBOARD ────────────────────────────
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && document.getElementById('page-login').classList.contains('active')) doLogin();
+});
+</script>
+</body>
+</html>
